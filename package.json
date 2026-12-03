@@ -1,0 +1,36 @@
+{
+	"name": "substance-sampler-mcp",
+	"version": "0.1.0",
+	"description": "MCP server and plugin that let AI agents drive Adobe Substance 3D Sampler: layers, library assets, viewport, export and screenshots.",
+	"type": "module",
+	"bin": {
+		"sampler-mcp": "bin/sampler-mcp.js"
+	},
+	"files": [
+		"bin",
+		"src",
+		"plugin"
+	],
+	"scripts": {
+		"start": "node bin/sampler-mcp.js",
+		"test": "node --test",
+		"pack:plugin": "node scripts/pack-plugin.js"
+	},
+	"engines": {
+		"node": ">=20"
+	},
+	"keywords": [
+		"mcp",
+		"model-context-protocol",
+		"substance",
+		"sampler",
+		"adobe",
+		"pbr",
+		"material"
+	],
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/khangng162/SamplerMCP.git"
+	},
+	"license": "MIT"
+}
