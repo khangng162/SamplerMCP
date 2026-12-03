@@ -18,35 +18,43 @@ Agent: list_layers → set_layer_parameters → import_textures → set_viewport
 
 Requires Substance 3D Sampler **6.0+** (tested on 6.0.4, Windows) and Node.js **20+**.
 
-### 1. Add the server to your MCP client
+### 1. Get the code
 
-Add this server entry to your MCP client's configuration:
-
-```json
-{
-	"mcpServers": {
-		"sampler": { "command": "npx", "args": ["-y", "substance-sampler-mcp@latest"] }
-	}
-}
+```sh
+git clone https://github.com/khangng162/SamplerMCP.git
 ```
+
+No `npm install` needed: there are no dependencies.
 
 ### 2. Install the Sampler plugin
 
 ```sh
-npx -y substance-sampler-mcp@latest install-plugin
+node SamplerMCP/bin/sampler-mcp.js install-plugin
 ```
 
 This copies `SamplerMCP` into `Documents/Adobe/Adobe Substance 3D Sampler/plugins` (it resolves OneDrive-redirected Documents on Windows). Use `--dir <folder>` to pick another plugins folder.
 
 Manual install: download `SamplerMCP-plugin.zip` from the latest [release](../../releases), unzip it into that `plugins` folder.
 
-### 3. Connect
+### 3. Add the server to your MCP client
+
+Add this server entry to your MCP client's configuration, with the full path to your clone:
+
+```json
+{
+	"mcpServers": {
+		"sampler": { "command": "node", "args": ["C:/path/to/SamplerMCP/bin/sampler-mcp.js"] }
+	}
+}
+```
+
+### 4. Connect
 
 Restart Sampler. If the plugin is off, enable it under **Edit > Preferences > Plugins**. A **SamplerMCP** panel shows the connection status. Then ask your agent to run `ping`.
 
 ### Updating
 
-`npx …@latest` always runs the newest server. Re-run `install-plugin` after an update and restart Sampler; the server and plugin must be the same version.
+Run `git pull` in your clone, re-run `install-plugin`, then restart Sampler and your MCP client. The server and plugin must be the same version.
 
 ## Tools
 
@@ -85,8 +93,8 @@ Layers are addressed by `layer_index` plus an optional `layer_name`; if the name
 {
 	"mcpServers": {
 		"sampler": {
-			"command": "npx",
-			"args": ["-y", "substance-sampler-mcp@latest"],
+			"command": "node",
+			"args": ["C:/path/to/SamplerMCP/bin/sampler-mcp.js"],
 			"env": { "SAMPLER_MCP_EXPORT_ROOTS": "D:/Materials", "SAMPLER_MCP_IMPORT_ROOTS": "D:/Materials" }
 		}
 	}
