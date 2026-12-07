@@ -138,3 +138,49 @@ test("plugin errors and an unreachable Sampler come back as tool errors", async 
 	const [offline] = await rpc(port, [callTool("ping")]);
 	assert.match(offline.result.content[0].text, /Cannot reach Substance 3D Sampler/);
 });
+
+test("every tool declares all four hints, and read-only tools are never destructive", async () => {
+	const [list] = await rpc(1, [{ method: "tools/list" }]);
+	for (const { name, annotations } of list.result.tools) {
+		for (const hint of ["readOnlyHint", "destructiveHint", "idempotentHint", "openWorldHint"]) {
+			assert.equal(typeof annotations?.[hint], "boolean", `${name}.${hint}`);
+		}
+		assert.ok(!(annotations.readOnlyHint && annotations.destructiveHint), name);
+	}
+});
+
+test("each tool reaches its own plugin op", async () => {
+	const root = mkdtempSync(path.join(os.tmpdir(), "sampler-mcp-"));
+	const image = path.join(root, "r.png");
+	writeFileSync(image, "x");
+	const sampler = await fakeSampler(({ op }) => {
+		if (op === "export_material") writeFileSync(path.join(root, "m_roughness.png"), "x");
+		return { ok: true, result: op, stdout: "" };
+	});
+	const cases = [
+		["ping", {}, "ping"],
+		["get_project_info", {}, "project_info"],
+		["list_layers", {}, "list_layers"],
+		["get_layer_parameters", { layer_index: 0 }, "get_layer_parameters"],
+		["set_layer_parameters", { layer_index: 0, values: {} }, "set_layer_parameters"],
+		["list_filters", {}, "list_filters"],
+		["add_filter", { filter: "Equalize" }, "add_filter"],
+		["search_library", { query: "carbon" }, "search_library"],
+		["add_library_material", { material: "Asphalt" }, "add_library_material"],
+		["import_textures", { textures: { roughness: image } }, "import_textures"],
+		["remove_layer", { layer_index: 0, layer_name: "x", confirm: true }, "remove_layer"],
+		["export_material", { folder: root }, "export_material"],
+		["save_project", { confirm: true }, "save_project"],
+		["get_viewport_settings", {}, "get_viewport"],
+		["set_viewport_settings", { values: {} }, "set_viewport"],
+		["get_viewport_screenshot", {}, "screenshot"],
+		["execute_sampler_code", { code: "result = 1" }, "execute"],
+	];
+	const [list, ...replies] = await rpc(sampler.port, [{ method: "tools/list" }, ...cases.map(([name, args]) => callTool(name, args))], {
+		env: { SAMPLER_MCP_IMPORT_ROOTS: root, SAMPLER_MCP_EXPORT_ROOTS: root },
+	});
+	sampler.server.close();
+	assert.deepEqual(list.result.tools.map((t) => t.name).sort(), cases.map(([name]) => name).sort());
+	assert.deepEqual(sampler.received.map((r) => r.op).sort(), cases.map(([, , op]) => op).sort());
+	replies.forEach((reply, i) => assert.equal(reply.result.isError, undefined, cases[i][0]));
+});

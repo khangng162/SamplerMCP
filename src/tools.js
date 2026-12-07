@@ -51,9 +51,22 @@ async function waitForExport(dir, startedAt, timeoutMs) {
 	return null;
 }
 
+const hints = (readOnlyHint, destructiveHint, idempotentHint, openWorldHint = false) => ({
+	readOnlyHint,
+	destructiveHint,
+	idempotentHint,
+	openWorldHint,
+});
+const READ = hints(true, false, true);
+const ADD = hints(false, false, false);
+const OVERWRITE = hints(false, true, true);
+const REMOVE = hints(false, true, false);
+const ANYTHING = hints(false, true, false, true);
+
 export const tools = [
 	{
 		name: "ping",
+		annotations: READ,
 		description: "Check that Substance 3D Sampler is open and the SamplerMCP plugin answers.",
 		inputSchema: { type: "object", properties: {} },
 		run: async () => {
@@ -63,24 +76,28 @@ export const tools = [
 	},
 	{
 		name: "get_project_info",
+		annotations: READ,
 		description: "Project path, selected asset, and every asset with its resolution and layer stack.",
 		inputSchema: { type: "object", properties: {} },
 		run: () => call("project_info"),
 	},
 	{
 		name: "list_layers",
+		annotations: READ,
 		description: "Layer stack of an asset, bottom to top, with index, type and the channels each layer applies to.",
 		inputSchema: { type: "object", properties: { asset: assetArg } },
 		run: ({ asset }) => call("list_layers", { asset: asset ?? null }),
 	},
 	{
 		name: "get_layer_parameters",
+		annotations: READ,
 		description: "Parameters of one layer with identifier, current value, range, default, enum options and component labels.",
 		inputSchema: { type: "object", properties: layerArgs, required: ["layer_index"] },
 		run: (args) => call("get_layer_parameters", layerParams(args)),
 	},
 	{
 		name: "set_layer_parameters",
+		annotations: OVERWRITE,
 		description:
 			"Set layer parameters by identifier, e.g. {\"roughness_parameters\": [0.15, 0.5, 0.4]}. Values are range-checked before anything is written; image parameters are refused (use import_textures).",
 		inputSchema: {
@@ -92,12 +109,14 @@ export const tools = [
 	},
 	{
 		name: "list_filters",
+		annotations: READ,
 		description: "Names of the filters that add_filter accepts.",
 		inputSchema: { type: "object", properties: {} },
 		run: () => call("list_filters"),
 	},
 	{
 		name: "add_filter",
+		annotations: ADD,
 		description: "Insert a filter (name from list_filters) into an asset's stack at a position.",
 		inputSchema: {
 			type: "object",
@@ -112,6 +131,7 @@ export const tools = [
 	},
 	{
 		name: "search_library",
+		annotations: READ,
 		description:
 			"Search Sampler's asset libraries by name. kind: material, generator or filter. The same name can appear several times (one per library); `occurrence` tells them apart for add_library_material.",
 		inputSchema: {
@@ -125,6 +145,7 @@ export const tools = [
 	},
 	{
 		name: "add_library_material",
+		annotations: ADD,
 		description:
 			"Insert a library material (name from search_library) as a layer. Use `occurrence` when the name appears more than once.",
 		inputSchema: {
@@ -142,6 +163,7 @@ export const tools = [
 	},
 	{
 		name: "import_textures",
+		annotations: ADD,
 		description:
 			"Add a layer from image files, one per usage, e.g. {\"roughness\": \"C:/maps/r.png\", \"metallic\": \"C:/maps/m.png\"}. Paths must be under SAMPLER_MCP_IMPORT_ROOTS.",
 		inputSchema: {
@@ -165,6 +187,7 @@ export const tools = [
 	},
 	{
 		name: "remove_layer",
+		annotations: REMOVE,
 		description: "Delete one layer. Needs confirm=true and the expected layer_name.",
 		inputSchema: {
 			type: "object",
@@ -178,6 +201,7 @@ export const tools = [
 	},
 	{
 		name: "export_material",
+		annotations: OVERWRITE,
 		description:
 			"Export an asset's maps and wait until the files are written. Folder must be under SAMPLER_MCP_EXPORT_ROOTS; existing files are kept unless overwrite=true.",
 		inputSchema: {
@@ -214,6 +238,7 @@ export const tools = [
 	},
 	{
 		name: "save_project",
+		annotations: OVERWRITE,
 		description: "Save the open project in place (needs confirm=true), or to a new .ssa path under SAMPLER_MCP_EXPORT_ROOTS.",
 		inputSchema: {
 			type: "object",
@@ -232,6 +257,7 @@ export const tools = [
 	},
 	{
 		name: "get_viewport_settings",
+		annotations: READ,
 		description:
 			"Read the 3D viewport settings of the selected asset (preview mesh, environment HDRI, light rotation/intensity, shadows, camera FOV, tiling, ...) and list the built-in meshes and environments. Uses Sampler internals (experimental).",
 		inputSchema: { type: "object", properties: {} },
@@ -239,6 +265,7 @@ export const tools = [
 	},
 	{
 		name: "set_viewport_settings",
+		annotations: OVERWRITE,
 		description:
 			"Change the 3D viewport of the selected asset without opening any panel. Keys: mesh, environment (names from get_viewport_settings), environment_rotation (-180..180), environment_intensity (-4..4), environment_blur (0..1), environment_visible, shadows, ground_plane, ground_reflection, camera_fov (5..120), camera_perspective, point_of_view (1 = front), texture_rotation, tiling_u, tiling_v, show_grid, displacement_quality (0..1). The free orbit camera position is not reachable and is lost when point_of_view changes. Uses Sampler internals (experimental).",
 		inputSchema: {
@@ -250,6 +277,7 @@ export const tools = [
 	},
 	{
 		name: "get_viewport_screenshot",
+		annotations: READ,
 		description: "PNG of the Sampler window (viewport, layers, properties) so you can check the result.",
 		inputSchema: {
 			type: "object",
@@ -263,6 +291,7 @@ export const tools = [
 	},
 	{
 		name: "execute_sampler_code",
+		annotations: ANYTHING,
 		description:
 			"Escape hatch: run arbitrary Python inside Sampler (substance_sampler preloaded, set `result` to return). Works only after the user clicks 'Allow raw Python' in the SamplerMCP panel. Prefer the typed tools.",
 		inputSchema: {
