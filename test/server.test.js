@@ -12,6 +12,8 @@ function fakeSampler(reply) {
 	const received = [];
 	const server = net.createServer((socket) => {
 		let data = "";
+		// Windows resets the connection when the test kills the server process mid-close.
+		socket.on("error", () => {});
 		socket.on("data", (chunk) => {
 			data += chunk;
 			if (data.endsWith("\n")) {
