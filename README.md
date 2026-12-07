@@ -1,5 +1,10 @@
 # Sampler MCP
 
+[![CI](https://github.com/khangng162/SamplerMCP/actions/workflows/ci.yml/badge.svg)](https://github.com/khangng162/SamplerMCP/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/khangng162/SamplerMCP)](https://github.com/khangng162/SamplerMCP/releases/latest)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![M8ven Score](https://m8ven.ai/badge/mcp/khangng162-samplermcp-4nnwj6?v=697d76b3203a2368e05d89a9d70aed7f)](https://m8ven.ai/mcp/khangng162-samplermcp-4nnwj6?s=readme)
+
 Let any MCP client drive **Adobe Substance 3D Sampler**: read the open project, tweak layers and filters, use library assets, change the viewport, export maps and look at the result.
 
 ```
